@@ -1,5 +1,5 @@
 ---
-# defaults file for initial_setup
+# Defaults for auth_ssh_manager
 
 etcDirectory: /etc
 # FreeBSD: /usr/local/etc
@@ -14,6 +14,8 @@ sshServiceName: ssh
 
 sshPort: 22
 sshPermitRootLogin: "no"
+sshUpgradePackage: true
+sshRequirePostQuantumKex: false
 #ssh_listen_addresses:
 #  - 0.0.0.0
 #  - 0.0.0.0:22
@@ -29,20 +31,16 @@ managerGroupsCreate: []
 #    gid: 988
 managerNameSudoersFileName: manager
 
-manager_ssh_keys: |
-  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETHYQaEzZ/1ThEMdewhwkffTMBtw+hkqd4gut4Oze9l manager@ed.host
-#  ssh-rsa AAAAB... manager@rsa.host
-
-root_ssh_keys: |
-  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIETHYQaEzZ/1ThEMdewhwkffTMBtw+hkqd4gut4Oze9l root@ed.host
-#  ssh-rsa AAAAB... manager@rsa.host
+# Empty values leave existing authorized_keys files in place.
+manager_ssh_keys: ""
+root_ssh_keys: ""
 
 ssh_custom_rules: []
 #  - match: User proxyuser
 #    rules:
 #      - PasswordAuthentication no
 #      - PubkeyAuthentication yes
-#      - AllowTcpForwarding yes
+#      - AllowTcpForwarding local
 #      - PermitOpen 127.0.0.1:8443 127.0.0.1:587
 #      - X11Forwarding no
 #      - AllowAgentForwarding no

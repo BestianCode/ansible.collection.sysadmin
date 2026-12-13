@@ -6,7 +6,40 @@
       - managerName is defined or sshPermitRootLogin != 'no'
     fail_msg: "Playbook execution stopped: managerName is not defined and sshPermitRootLogin is set to 'no'. You can lose access to the server."
 
-- name: Deploy templates
+- name: Install or update distribution OpenSSH on Debian and Ubuntu
+  ansible.builtin.apt:
+    name: openssh-server
+    state: "{{ 'latest' if sshUpgradePackage | bool else 'present' }}"
+    update_cache: "{{ sshUpgradePackage | bool }}"
+    cache_valid_time: "{{ 3600 if sshUpgradePackage | bool else omit }}"
+    fail_on_autoremove: true
+    policy_rc_d: 101
+  register: ssh_package
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure the Debian and Ubuntu sshd privilege separation directory exists
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Get the installed server's default KEX algorithms
+  ansible.builtin.command: /usr/sbin/sshd -T -f /dev/null
+  register: sshd_defaults
+  changed_when: false
+  check_mode: false
+  when: sshRequirePostQuantumKex | bool
+
+- name: Require a post-quantum KEX supported by this OpenSSH package
+  ansible.builtin.assert:
+    that: ssh_post_quantum_kex | length > 0
+    fail_msg: This OpenSSH server has no hybrid post-quantum KEX in its defaults. Update the distribution OpenSSH before requiring it.
+  when: sshRequirePostQuantumKex | bool
+
+- name: Deploy sudoers templates
   template:
     src: "{{item.src}}"
     dest: "{{item.dest}}"
@@ -17,8 +50,6 @@
   with_items:
     - { src: "sudoers.j2",         dest: "{{etcDirectory}}/sudoers",              mode: "0440", owner: "root", group: "{{rootGroup}}", decrypt: "no" }
     - { src: "sudoers.manager.j2", dest: "{{etcDirectory}}/sudoers.d/10-{{managerNameSudoersFileName}}", mode: "0440", owner: "root", group: "{{rootGroup}}", decrypt: "no" }
-    # ssh configs are usually installed by default to /etc on Linux and FreeBSD
-    - { src: "sshd_config.j2",     dest: "/etc/ssh/sshd_config",      mode: "0644", owner: "root", group: "{{rootGroup}}", decrypt: "no" }
 
 - name: Check if /usr/bin/sudo exists
   ansible.builtin.stat:
@@ -125,31 +156,58 @@
     - managerGroups | length > 0
     - item in ansible_facts['getent_group']
 
-- name: Find active SSH sockets
-  ansible.builtin.command:
-    cmd: systemctl list-units --no-pager --no-legend --plain --type=socket --state=active ssh.socket sshd.socket
-  register: active_ssh_sockets
-  changed_when: false
-  check_mode: false
-  when: ansible_facts['service_mgr'] == 'systemd'
+- name: Check existing administrator authorized keys
+  ansible.builtin.stat:
+    path: "{{ usersHomeFolder }}/{{ managerName }}/.ssh/authorized_keys"
+    follow: true
+  register: ssh_manager_keys_file
+  when:
+    - sshPermitRootLogin == 'no'
+    - manager_ssh_keys | trim | length == 0
 
-- name: Reload systemd and restart active SSH sockets
-  ansible.builtin.systemd:
-    name: "{{ item.split()[0] }}"
-    daemon_reload: true
-    state: restarted
-  loop: "{{ active_ssh_sockets.stdout_lines | default([]) }}"
-  loop_control:
-    label: "{{ item.split()[0] }}"
+- name: Check administrator key access before disabling root login
+  ansible.builtin.assert:
+    that:
+      - ssh_manager_keys_file.stat.isreg | default(false)
+      - ssh_manager_keys_file.stat.size | default(0) > 0
+    fail_msg: Set manager_ssh_keys or provision the administrator's authorized_keys before disabling root login.
+  when: ssh_manager_keys_file is not skipped
 
-- name: Restart ssh server
-  ansible.builtin.service:
-    name: "{{sshServiceName}}"
-    state: restarted
+- name: Validate and deploy sshd configuration
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: "{{ rootGroup }}"
+    mode: '0644'
+    backup: true
+    validate: /usr/sbin/sshd -t -f %s
+  register: sshd_config
 
-- name: Check ssh server status
-  shell: service "{{sshServiceName}}" status
-  register: sOut
+- name: Activate changed SSH configuration or package
+  when:
+    - not ansible_check_mode
+    - sshd_config.changed or ssh_package is changed
+  block:
+    - name: Find active SSH sockets
+      ansible.builtin.command:
+        argv: [systemctl, list-units, --no-pager, --no-legend, --plain, --type=socket, --state=active, ssh.socket, sshd.socket]
+      register: active_ssh_sockets
+      changed_when: false
+      when: ansible_facts['service_mgr'] == 'systemd'
 
-- debug:
-    var: sOut.stdout_lines
+    - name: Reload systemd unit definitions for SSH sockets
+      ansible.builtin.systemd:
+        daemon_reload: true
+      when: active_ssh_sockets.stdout_lines | default([]) | length > 0
+
+    - name: Restart SSH sockets and their service in one systemd transaction
+      ansible.builtin.command:
+        argv: "{{ ['systemctl', 'restart'] + (active_ssh_sockets.stdout_lines | map('split') | map('first') | list) + [sshServiceName ~ '.service'] }}"
+      when: active_ssh_sockets.stdout_lines | default([]) | length > 0
+
+    - name: Restart the SSH service when no SSH socket is active
+      ansible.builtin.service:
+        name: "{{ sshServiceName }}"
+        state: restarted
+      when: active_ssh_sockets.stdout_lines | default([]) | length == 0

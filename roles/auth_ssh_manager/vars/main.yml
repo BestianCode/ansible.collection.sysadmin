@@ -1,0 +1,7 @@
+---
+# Intersect the hybrid algorithms with the installed server's own defaults.
+ssh_post_quantum_kex: >-
+  {{ (sshd_defaults.stdout_lines | map('lower') | select('match', '^kexalgorithms ')
+      | first | default('kexalgorithms ')).split(' ', 1)[1].split(',')
+     | select('match', '^(mlkem[0-9]+(x25519|nistp(256|384|521))-sha(256|384|512)|sntrup761x25519-sha512(@openssh[.]com)?)$')
+     | list }}
