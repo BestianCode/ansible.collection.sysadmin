@@ -195,7 +195,10 @@
 - name: Activate changed SSH configuration or package
   when:
     - not ansible_check_mode
-    - sshd_config.changed or ssh_package is changed or ssh_backports_package is changed
+    - >-
+      (sshd_config.changed | default(false)) or
+      (ssh_package.changed | default(false)) or
+      (ssh_backports_package.changed | default(false))
   block:
     - name: Find active SSH sockets
       ansible.builtin.command:
