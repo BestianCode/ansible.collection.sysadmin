@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Restart services automatically after an upgrade of their libraries.
+$nrconf{restart} = 'a';
+{% if unattended_upgrades_excluded_services | length > 0 %}
+
+# Keep the distribution's existing blacklist and add the inventory exclusions.
+push @{$nrconf{blacklist_rc}},
+{% for pattern in unattended_upgrades_excluded_services %}
+    qr(^{{ pattern | replace('.', '[.]') | replace('+', '[+]') | replace('@', '[@]') | replace('*', '.*') | replace('?', '.') }}$){{ ',' if not loop.last else ';' }}
+{% endfor %}
+{% endif %}

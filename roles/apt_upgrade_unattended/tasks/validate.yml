@@ -1,0 +1,42 @@
+---
+- name: Validate the operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['service_mgr'] == 'systemd'
+      - ansible_facts['distribution'] in ['Debian', 'Ubuntu']
+    fail_msg: "Use Debian or Ubuntu with systemd."
+
+- name: Validate that schedule settings each fit on one line
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item.splitlines() == [item]
+    quiet: true
+  loop:
+    - "{{ unattended_upgrades_on_calendar }}"
+    - "{{ unattended_upgrades_randomized_delay }}"
+    - "{{ unattended_upgrades_reboot_on_calendar }}"
+
+- name: Validate excluded package and service patterns
+  ansible.builtin.assert:
+    that:
+      - item.patterns is sequence
+      - item.patterns is not string
+      - item.patterns | reject('match', item.regex) | list | length == 0
+    fail_msg: "Provide a list of names or patterns using only * and ? wildcards."
+    quiet: true
+  loop:
+    - patterns: "{{ unattended_upgrades_excluded_packages }}"
+      regex: '^[A-Za-z0-9*?][A-Za-z0-9+_.*?-]*\Z'
+    - patterns: "{{ unattended_upgrades_excluded_services }}"
+      regex: '^[A-Za-z0-9*?][A-Za-z0-9@+_.*?-]*\Z'
+
+- name: Validate the APT origin patterns
+  ansible.builtin.assert:
+    that:
+      - unattended_upgrades_origins_patterns is sequence
+      - unattended_upgrades_origins_patterns is not string
+      - unattended_upgrades_origins_patterns | length > 0
+      - unattended_upgrades_origins_patterns | reject('match', '^[A-Za-z0-9 =,${}_.:/*+~-]+\Z') | list | length == 0
+    fail_msg: "Provide a non-empty list of APT origin patterns without quotes or semicolons."
+    quiet: true

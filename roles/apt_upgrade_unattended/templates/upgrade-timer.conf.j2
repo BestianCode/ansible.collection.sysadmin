@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Timer]
+OnCalendar=
+OnCalendar={{ unattended_upgrades_on_calendar }}
+RandomizedDelaySec={{ unattended_upgrades_randomized_delay }}
+FixedRandomDelay={{ unattended_upgrades_fixed_random_delay | bool | ternary('true', 'false') }}
+AccuracySec=1s
+Persistent=false

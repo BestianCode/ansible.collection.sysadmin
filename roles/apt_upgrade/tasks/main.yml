@@ -1,0 +1,19 @@
+---
+- name: Upgrade APT packages without prompts
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+    UCF_FORCE_CONFFOLD: "1"
+    NEEDRESTART_MODE: l
+    APT_LISTCHANGES_FRONTEND: none
+  block:
+    - name: Refresh APT cache and upgrade packages without removals
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: "yes"
+        force_apt_get: true
+        dpkg_options: force-confold
+
+    - name: Run APT full-upgrade
+      ansible.builtin.apt:
+        upgrade: dist
+        dpkg_options: force-confold

@@ -1,0 +1,33 @@
+// {{ ansible_managed }}
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "{{ unattended_upgrades_enabled | bool | ternary('always', '0') }}";
+APT::Periodic::AutocleanInterval "7";
+
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+{% for pattern in unattended_upgrades_origins_patterns %}
+    "{{ pattern }}";
+{% endfor %}
+};
+{% if unattended_upgrades_excluded_packages | length > 0 %}
+
+// Main-service packages. Each entry is a regular expression that matches from
+// the start of the package name.
+Unattended-Upgrade::Package-Blacklist {
+{% for pattern in unattended_upgrades_excluded_packages %}
+    "^{{ pattern | replace('.', '[.]') | replace('+', '[+]') | replace('*', '.*') | replace('?', '.') }}$";
+{% endfor %}
+};
+{% endif %}
+
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::InstallOnShutdown "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "{{ unattended_upgrades_remove_unused_dependencies | bool | ternary('true', 'false') }}";
+
+// Keep locally changed configuration files and continue the upgrade.
+DPkg::Options {
+    "--force-confold";
+};

@@ -1,0 +1,32 @@
+---
+- name: Validate the unattended upgrade policy
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Validate the schedule
+  ansible.builtin.command:
+    argv:
+      - systemd-analyze
+      - "{{ item.verb }}"
+      - "{{ item.value }}"
+  loop:
+    - {verb: calendar, value: "{{ unattended_upgrades_on_calendar }}"}
+    - {verb: timespan, value: "{{ unattended_upgrades_randomized_delay }}"}
+  loop_control:
+    label: "{{ item.verb }} {{ item.value }}"
+  changed_when: false
+  check_mode: false
+
+- name: Validate the reboot calendar when enabled
+  ansible.builtin.command:
+    argv:
+      - systemd-analyze
+      - calendar
+      - "{{ unattended_upgrades_reboot_on_calendar }}"
+  changed_when: false
+  check_mode: false
+  when:
+    - unattended_upgrades_enabled | bool
+    - unattended_upgrades_reboot_enabled | bool
+
+- name: Configure unattended-upgrades on Debian and Ubuntu
+  ansible.builtin.import_tasks: debian.yml

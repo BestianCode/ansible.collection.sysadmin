@@ -1,0 +1,29 @@
+---
+unattended_upgrades_enabled: true
+
+# systemd calendar expression for the upgrade timer: working days at 06:00.
+# A host whose short name ends in an odd number runs on odd days of the month.
+# All other hosts, including names without a trailing number, run on even days.
+unattended_upgrades_on_calendar: >-
+  Mon..Fri *-*-{{ '01/2' if (inventory_hostname_short | regex_search('[0-9]+$') | int) % 2 else '02/2' }} 06:00:00
+
+# systemd time span added randomly to each run.
+unattended_upgrades_randomized_delay: "30min"
+unattended_upgrades_fixed_random_delay: false
+
+# Main-service package names or glob patterns (* and ?). Only unattended
+# upgrades use these exclusions; manual package maintenance is not affected.
+unattended_upgrades_excluded_packages: []
+
+# Debian and Ubuntu: systemd unit names or glob patterns (* and ?).
+# needrestart skips these units after an upgrade.
+unattended_upgrades_excluded_services: []
+
+unattended_upgrades_origins_patterns:
+  - "origin=*"
+
+unattended_upgrades_remove_unused_dependencies: true
+
+# Debian and Ubuntu: a separate maintenance window for pending reboots.
+unattended_upgrades_reboot_enabled: false
+unattended_upgrades_reboot_on_calendar: "*-*-* 04:00:00"

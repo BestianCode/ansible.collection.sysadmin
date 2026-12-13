@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Reboot if required by package updates
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bestiancode-unattended-reboot

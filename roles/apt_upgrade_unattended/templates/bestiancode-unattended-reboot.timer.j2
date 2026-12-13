@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Check for a pending reboot in the maintenance window
+
+[Timer]
+OnCalendar={{ unattended_upgrades_reboot_on_calendar }}
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

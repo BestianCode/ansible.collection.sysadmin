@@ -95,6 +95,14 @@ And a sample `playbook`:
     # Add other roles here
 ```
 
+## Forced APT upgrade
+
+Run [`bestiancode.sysadmin.apt_upgrade`](roles/apt_upgrade/README.md) on demand
+for a full Debian or Ubuntu upgrade. It backs up `/etc`, retains local package
+configuration on conflicts, and leaves reboots and `autoremove` for later.
+Use [`bestiancode.sysadmin.apt_upgrade_unattended`](roles/apt_upgrade_unattended/README.md)
+for scheduled updates with package and service exclusions and optional reboots.
+
 ## URLs
 
 - **GitHub**: https://github.com/BestianCode/ansible.collection.sysadmin

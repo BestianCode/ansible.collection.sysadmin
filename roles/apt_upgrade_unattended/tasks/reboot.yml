@@ -1,0 +1,47 @@
+---
+- name: Check whether the reboot timer already exists
+  ansible.builtin.stat:
+    path: /etc/systemd/system/bestiancode-unattended-reboot.timer
+  register: _unattended_upgrades_reboot_timer_file
+
+- name: Install the reboot service and timer
+  when:
+    - unattended_upgrades_enabled | bool
+    - unattended_upgrades_reboot_enabled | bool
+  block:
+    - name: Install the reboot check
+      ansible.builtin.copy:
+        src: reboot-if-required.py
+        dest: /usr/local/sbin/bestiancode-unattended-reboot
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the reboot units
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - bestiancode-unattended-reboot.service
+        - bestiancode-unattended-reboot.timer
+      register: _unattended_upgrades_reboot_units
+
+    - name: Enable the scheduled reboot check
+      ansible.builtin.systemd_service:
+        name: bestiancode-unattended-reboot.timer
+        daemon_reload: "{{ _unattended_upgrades_reboot_units is changed }}"
+        enabled: true
+        state: "{{ (_unattended_upgrades_reboot_units is changed) | ternary('restarted', 'started') }}"
+      when: not ansible_check_mode or _unattended_upgrades_reboot_timer_file.stat.exists
+
+- name: Disable the scheduled reboot check
+  ansible.builtin.systemd_service:
+    name: bestiancode-unattended-reboot.timer
+    enabled: false
+    state: stopped
+  when:
+    - _unattended_upgrades_reboot_timer_file.stat.exists
+    - not (unattended_upgrades_enabled | bool and unattended_upgrades_reboot_enabled | bool)

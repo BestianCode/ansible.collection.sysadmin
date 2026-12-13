@@ -1,0 +1,80 @@
+---
+- name: Install unattended-upgrades and needrestart
+  ansible.builtin.apt:
+    name:
+      - unattended-upgrades
+      - needrestart
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+  register: _unattended_upgrades_packages
+
+# This file is read after 20auto-upgrades and 50unattended-upgrades of the
+# package, so its values win and the package files stay unchanged.
+- name: Configure unattended-upgrades
+  ansible.builtin.template:
+    src: apt-unattended-upgrades.conf.j2
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-sysadmin
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/apt-config -c %s dump
+
+# Check mode before the first installation has no /etc/needrestart/conf.d.
+- name: Configure needrestart
+  ansible.builtin.template:
+    src: needrestart.conf.j2
+    dest: /etc/needrestart/conf.d/bestiancode-unattended-upgrades.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/perl -c %s
+  when: not (ansible_check_mode and _unattended_upgrades_packages is changed)
+
+- name: Create the timer drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+  register: _unattended_upgrades_dropin_dirs
+
+# apt-daily.timer refreshes the package lists separately from upgrades.
+# apt-daily-upgrade.timer starts unattended-upgrade.
+# Check mode does not create the directories, so the first preview skips this.
+- name: Configure the timer schedules
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.timer }}.d/schedule.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {timer: apt-daily.timer, src: apt-daily.timer.conf.j2}
+    - {timer: apt-daily-upgrade.timer, src: upgrade-timer.conf.j2}
+  loop_control:
+    label: "{{ item.timer }}"
+  register: _unattended_upgrades_schedules
+  when: not (ansible_check_mode and _unattended_upgrades_dropin_dirs is changed)
+
+# Both timers stay enabled when unattended upgrades are disabled: the APT
+# configuration switches the upgrade off, and the timers also run the other
+# periodic APT jobs.
+- name: Apply the timer schedules
+  ansible.builtin.systemd_service:
+    name: "{{ item.item.timer }}"
+    daemon_reload: "{{ item is changed }}"
+    enabled: true
+    state: "{{ (item is changed) | ternary('restarted', 'started') }}"
+  loop: "{{ _unattended_upgrades_schedules.results }}"
+  loop_control:
+    label: "{{ item.item.timer }}"
+  when: not (ansible_check_mode and _unattended_upgrades_packages is changed)
+
+- name: Configure scheduled reboots
+  ansible.builtin.import_tasks: reboot.yml
