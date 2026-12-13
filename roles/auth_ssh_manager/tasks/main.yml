@@ -6,6 +6,12 @@
       - managerName is defined or sshPermitRootLogin != 'no'
     fail_msg: "Playbook execution stopped: managerName is not defined and sshPermitRootLogin is set to 'no'. You can lose access to the server."
 
+- name: Set up distribution Backports and select OpenSSH
+  ansible.builtin.include_tasks: openssh_backports.yml
+  when:
+    - ansible_facts.distribution in ['Debian', 'Ubuntu']
+    - sshUseBackports | bool
+
 - name: Install or update distribution OpenSSH on Debian and Ubuntu
   ansible.builtin.apt:
     name: openssh-server
@@ -15,7 +21,9 @@
     fail_on_autoremove: true
     policy_rc_d: 101
   register: ssh_package
-  when: ansible_facts['os_family'] == 'Debian'
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - not (sshUseBackports | bool and ansible_facts.distribution in ['Debian', 'Ubuntu'])
 
 - name: Ensure the Debian and Ubuntu sshd privilege separation directory exists
   ansible.builtin.file:
@@ -187,7 +195,7 @@
 - name: Activate changed SSH configuration or package
   when:
     - not ansible_check_mode
-    - sshd_config.changed or ssh_package is changed
+    - sshd_config.changed or ssh_package is changed or ssh_backports_package is changed
   block:
     - name: Find active SSH sockets
       ansible.builtin.command:

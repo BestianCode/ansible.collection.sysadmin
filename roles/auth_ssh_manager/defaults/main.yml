@@ -15,6 +15,7 @@ sshServiceName: ssh
 sshPort: 22
 sshPermitRootLogin: "no"
 sshUpgradePackage: true
+sshUseBackports: false
 sshRequirePostQuantumKex: false
 #ssh_listen_addresses:
 #  - 0.0.0.0

@@ -8,12 +8,21 @@ See [defaults/main.yml](defaults/main.yml) for the account and service settings.
 
 - **Debian and Ubuntu (including 24.04 and 26.04).** Installs or updates
   `openssh-server` using the host's APT sources and package policy. Set
-  `sshUpgradePackage: false` to install only if needed. The role adds no
-  repositories. It handles Ubuntu's `ssh.socket` when active.
+  `sshUpgradePackage: false` to install only if needed. The role handles
+  Ubuntu's `ssh.socket` when active.
 - **FreeBSD.** Configures the base-system `/usr/sbin/sshd`. Keep it patched
   through [FreeBSD base updates](https://docs.freebsd.org/en/books/handbook/cutting-edge/)
   (`freebsd-update` or pkgbase, as appropriate to the installation). Set
   `sshServiceName: sshd` and the FreeBSD account paths and groups in inventory.
+
+Set `sshUseBackports: true` to enable official Backports if needed and
+upgrade OpenSSH server, client, and SFTP together from that suite. This works
+when running the SSH role on its own. It keeps existing SSH configuration
+during package installation and fails if there is no official Backports build
+or switching would downgrade a package. Turning the option off does not
+downgrade an installed Backports package. Debian 13 publishes newer OpenSSH
+in `trixie-backports/main`. Ubuntu Backports availability depends on the
+release. [Debian OpenSSH Backports](https://packages.debian.org/trixie-backports/openssh-server)
 
 The role disables password and keyboard-interactive logins, root login by
 default, legacy crypto and forwarding. For services that need a tunnel, add a

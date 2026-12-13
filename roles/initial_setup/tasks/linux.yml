@@ -1,4 +1,10 @@
 ---
+- name: Configure optional distribution archives
+  ansible.builtin.include_tasks: apt_sources.yml
+  vars:
+    apt_sources_enable_component: "{{ aptEnableContrib }}"
+    apt_sources_enable_backports: "{{ aptEnableBackports }}"
+
 
 - name: Update apt cache
   apt:

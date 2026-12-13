@@ -6,6 +6,9 @@ etcDirectory: /etc
 rootGroup: root
 # FreeBSD: wheel
 
+aptEnableContrib: false  # Debian contrib or Ubuntu universe
+aptEnableBackports: false
+
 # rc.local extra commands
 #rc_local_extra_commands: "sleep 30 && /bin/bash /home/app/vm/screen.sh &"
 

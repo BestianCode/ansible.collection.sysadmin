@@ -1,0 +1,83 @@
+---
+- name: Configure optional distribution APT sources
+  vars:
+    apt_backports_uri: >-
+      {{ aptBackportsMirror | default('', true) or
+         ('https://deb.debian.org/debian' if ansible_facts.distribution == 'Debian' else
+          ('https://archive.ubuntu.com/ubuntu' if ansible_facts.architecture in ['x86_64', 'i386', 'i686']
+           else 'https://ports.ubuntu.com/ubuntu-ports')) }}
+  when:
+    - ansible_facts.distribution in ['Debian', 'Ubuntu']
+    - apt_sources_enable_component | bool or apt_sources_enable_backports | bool
+  block:
+    - name: Verify the distribution codename
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution_release is match('^[a-z][a-z0-9-]*$')
+          - ansible_facts.distribution_release not in ['na', 'unknown', 'stable', 'oldstable', 'testing', 'unstable', 'sid']
+        fail_msg: Optional APT sources require the installed distribution's release codename.
+
+    - name: Refresh signed APT archive metadata before detecting active sources
+      ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Check official APT sources and enable the optional component
+      bestiancode.sysadmin.apt_archive_components:
+        distribution: "{{ ansible_facts.distribution }}"
+        release: "{{ ansible_facts.distribution_release }}"
+        enable_component: "{{ apt_sources_enable_component }}"
+        enable_backports: "{{ apt_sources_enable_backports }}"
+      register: apt_archive_sources
+
+    - name: Enable missing Backports and validate the source
+      when:
+        - apt_sources_enable_backports | bool
+        - not apt_archive_sources.backports_enabled
+      block:
+        - name: Add a signed distribution Backports source
+          ansible.builtin.template:
+            src: backports.sources.j2
+            dest: /etc/apt/sources.list.d/bestiancode-backports.sources
+            owner: root
+            group: root
+            mode: '0644'
+            backup: true
+          register: apt_backports_source
+
+        - name: Refresh indexes with the added Backports source
+          ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+          changed_when: false
+          when: not ansible_check_mode
+      rescue:
+        - name: Restore the previous managed Backports source
+          ansible.builtin.copy:
+            src: "{{ apt_backports_source.backup_file }}"
+            dest: /etc/apt/sources.list.d/bestiancode-backports.sources
+            remote_src: true
+            owner: root
+            group: root
+            mode: '0644'
+          when: apt_backports_source.backup_file is defined
+
+        - name: Remove the new Backports source if it could not be used
+          ansible.builtin.file:
+            path: /etc/apt/sources.list.d/bestiancode-backports.sources
+            state: absent
+          when:
+            - apt_backports_source is changed
+            - apt_backports_source.backup_file is not defined
+
+        - name: Report the unsuccessful Backports setup
+          ansible.builtin.fail:
+            msg: >-
+              Could not enable {{ ansible_facts.distribution_release }}-backports.
+              A newly added source was rolled back. Check suite support and mirror reachability.
+
+    - name: Refresh indexes for the newly enabled component
+      ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+      changed_when: false
+      when:
+        - not ansible_check_mode
+        - apt_archive_sources is changed
+        - not (apt_backports_source.changed | default(false))

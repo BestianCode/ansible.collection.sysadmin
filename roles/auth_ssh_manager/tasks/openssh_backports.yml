@@ -1,0 +1,76 @@
+---
+- name: Ensure the official Backports archive is enabled
+  ansible.builtin.include_role:
+    name: bestiancode.sysadmin.initial_setup
+    tasks_from: apt_sources
+  vars:
+    apt_sources_enable_component: false
+    apt_sources_enable_backports: true
+
+- name: Ensure Python APT bindings are available for Backports version selection
+  ansible.builtin.apt:
+    name: python3-apt
+    state: present
+    policy_rc_d: 101
+  when: not ansible_check_mode
+
+- name: Select trusted OpenSSH packages from the installed distribution's Backports
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - |
+        import json
+        import sys
+
+        import apt
+        import apt_pkg
+
+        distro, release = sys.argv[1:]
+        suite = release + "-backports"
+        cache = apt.Cache()
+        packages = []
+
+        def backports(origin):
+            if not origin.trusted:
+                return False
+            if distro == "Debian":
+                return origin.origin == "Debian Backports" and origin.codename == suite
+            return origin.origin == "Ubuntu" and origin.archive == suite
+
+        for name in ("openssh-server", "openssh-client", "openssh-sftp-server"):
+            versions = (
+                version for version in cache[name].versions
+                if any(backports(origin) for origin in version.origins)
+            ) if name in cache else ()
+            version = next(iter(versions), None)
+            if version is None:
+                sys.exit(f"{name} is unavailable in official {suite} for this architecture. "
+                         "Disable sshUseBackports to use the standard package.")
+            if any(not backports(origin) for origin in version.origins if origin.archive != "now"):
+                sys.exit(f"{name} {version.version} is also provided outside official {suite}. "
+                         "Remove the competing source before selecting this package.")
+            installed = cache[name].installed
+            if installed and apt_pkg.version_compare(installed.version, version.version) > 0:
+                sys.exit(f"Refusing to downgrade {name} from {installed.version} to {version.version}.")
+            packages.append(f"{name}={version.version}")
+
+        print(json.dumps(packages))
+      - "{{ ansible_facts.distribution }}"
+      - "{{ ansible_facts.distribution_release }}"
+  register: ssh_backports_versions
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode or not (apt_backports_source.changed | default(false))
+
+- name: Install the selected Backports OpenSSH packages together
+  ansible.builtin.apt:
+    name: "{{ ssh_backports_versions.stdout | from_json }}"
+    state: present
+    fail_on_autoremove: true
+    policy_rc_d: 101
+  environment:
+    NEEDRESTART_MODE: l
+    UCF_FORCE_CONFFOLD: "1"
+  register: ssh_backports_package
+  when: ssh_backports_versions is not skipped

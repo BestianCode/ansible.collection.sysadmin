@@ -1,0 +1,6 @@
+# Managed by bestiancode.sysadmin.initial_setup
+Types: deb
+URIs: {{ apt_backports_uri }}
+Suites: {{ ansible_facts.distribution_release }}-backports
+Components: main
+Signed-By: /usr/share/keyrings/{{ ansible_facts.distribution | lower }}-archive-keyring.gpg
