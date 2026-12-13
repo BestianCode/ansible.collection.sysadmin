@@ -16,12 +16,17 @@
   changed_when: false
   check_mode: false
 
-- name: Validate the reboot calendar when enabled
+- name: Validate the reboot schedule when enabled
   ansible.builtin.command:
     argv:
       - systemd-analyze
-      - calendar
-      - "{{ unattended_upgrades_reboot_on_calendar }}"
+      - "{{ item.verb }}"
+      - "{{ item.value }}"
+  loop:
+    - {verb: calendar, value: "{{ unattended_upgrades_reboot_on_calendar }}"}
+    - {verb: timespan, value: "{{ unattended_upgrades_reboot_randomized_delay }}"}
+  loop_control:
+    label: "{{ item.verb }} {{ item.value }}"
   changed_when: false
   check_mode: false
   when:

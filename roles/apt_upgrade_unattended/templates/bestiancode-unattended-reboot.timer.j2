@@ -4,7 +4,8 @@ Description=Check for a pending reboot in the maintenance window
 
 [Timer]
 OnCalendar={{ unattended_upgrades_reboot_on_calendar }}
-AccuracySec=1s
+RandomizedDelaySec={{ unattended_upgrades_reboot_randomized_delay }}
+AccuracySec=1us
 Persistent=false
 
 [Install]

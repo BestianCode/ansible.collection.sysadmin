@@ -13,7 +13,8 @@ Schedules package upgrades and optional reboots on Debian 13 and Ubuntu
 ## Example inventory
 
 Install updates daily at 02:00 and check whether a reboot is needed at 04:00.
-Times use the host's local timezone.
+Times use the host's local timezone. Append an explicit timezone such as
+`Europe/Berlin` to keep hosts in different timezones on one schedule.
 
 ```yaml
 unattended_upgrades_on_calendar: "*-*-* 02:00:00"
@@ -43,6 +44,10 @@ excluded services.
 - **Reboots.** Opt in with `unattended_upgrades_reboot_enabled: true`. The timer
   checks for `/run/reboot-required` or a pending kernel update from `needrestart`.
   If APT or dpkg is busy, the next check runs at the next scheduled time.
+  Set `unattended_upgrades_reboot_randomized_delay` to spread checks across a
+  window. For redundant hosts, use separate windows and set
+  `unattended_upgrades_reboot_peer` to a mapping with the peer's `host` and TCP
+  `port`. The host skips its reboot window if the peer is unreachable.
 - **Package sources.** Updates can come from any configured APT origin. Use
   `unattended_upgrades_origins_patterns` to narrow the list. For Debian security
   updates only, use `['origin=Debian,codename=${distro_codename}-security']`.

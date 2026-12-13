@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 import errno
 import fcntl
+import socket
 import subprocess
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -11,7 +13,7 @@ DPKG_LOCKS = (Path("/var/lib/dpkg/lock-frontend"), Path("/var/lib/dpkg/lock"))
 REBOOT_REQUIRED = Path("/run/reboot-required")
 
 
-def main():
+def main(peer_host=None, peer_port=None):
     with ExitStack() as locks:
         try:
             # apt.systemd.daily uses flock, while APT and dpkg use POSIX locks.
@@ -38,9 +40,17 @@ def main():
                 print("No reboot required.")
                 return
 
+        if peer_host is not None:
+            try:
+                with socket.create_connection((peer_host, int(peer_port)), timeout=5):
+                    pass
+            except OSError as error:
+                print(f"Reboot peer {peer_host}:{peer_port} is unavailable; skipping this window: {error}")
+                return
+
         print("Reboot required; requesting reboot.", flush=True)
         subprocess.run(["/usr/bin/systemctl", "--no-block", "reboot"], check=True)
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])
