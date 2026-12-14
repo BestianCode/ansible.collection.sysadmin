@@ -13,7 +13,8 @@ sshServiceName: ssh
 # FreeBSD: sshd
 
 sshPort: 22
-sshPermitRootLogin: "no"
+# The argument must be yes, prohibit-password, forced-commands-only, or no
+sshPermitRootLogin: "prohibit-password"
 sshUpgradePackage: true
 sshUseBackports: false
 sshRequirePostQuantumKex: false
