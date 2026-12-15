@@ -1,5 +1,5 @@
 galaxy_info:
-  author: Oleg Smirnov
+  author: SB + Oleg Smirnov
   description: Schedule unattended package upgrades, exclude services and packages. Reboots.
 
   # If the issue tracker for your role is not on github, uncomment the
