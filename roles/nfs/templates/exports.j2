@@ -1,0 +1,14 @@
+{% if zfs_datasets is defined %}
+{% for x in zfs_datasets %}
+{% if x.nfs | default('') %}
+{{x.mount}}			{{x.nfs}}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if nfs_exports is defined %}
+{% for x in nfs_exports %}
+{% if x.nfs | default('') %}
+{{x.mount}}			{{x.nfs}}
+{% endif %}
+{% endfor %}
+{% endif %}

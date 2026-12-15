@@ -1,0 +1,70 @@
+---
+
+- name: Create NFS directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: 0777
+  with_items:
+  - "{{ directories_to_create_nfs }}"
+  when: directories_to_create_nfs is defined
+
+- name: Install NFS Server
+  apt:
+    name: ['nfs-kernel-server']
+    state: present
+    update_cache: yes
+
+- name: Deploy non-empty NFS exports
+  template:
+    src: exports.j2
+    dest: /etc/exports
+    mode: 0644
+    owner: root
+    group: root
+    backup: yes
+    validate: test -s %s
+  register: nfs_exports_deploy
+
+- name: Apply changed NFS exports
+  when: nfs_exports_deploy is changed and not ansible_check_mode
+  block:
+    - name: Reload NFS server
+      service:
+        name: nfs-kernel-server
+        state: reloaded
+  rescue:
+    - name: Restore previous exports file
+      copy:
+        src: "{{ nfs_exports_deploy.backup_file }}"
+        dest: /etc/exports
+        remote_src: yes
+        mode: preserve
+      when: nfs_exports_deploy.backup_file is defined
+
+    - name: Remove new exports file if no previous file existed
+      file:
+        path: /etc/exports
+        state: absent
+      when: nfs_exports_deploy.backup_file is not defined
+
+    - name: Report rejected NFS exports
+      debug:
+        msg: "{{ ansible_failed_result.msg }}"
+
+    - name: Reapply previous NFS exports
+      service:
+        name: nfs-kernel-server
+        state: reloaded
+
+    - name: Stop after rolling back NFS exports
+      fail:
+        msg: "Could not apply new NFS exports. The previous configuration was restored: {{ ansible_failed_result.msg }}"
+
+- name: Enable NFS Server
+  service:
+    name: nfs-kernel-server
+    enabled: yes
+    state: started
