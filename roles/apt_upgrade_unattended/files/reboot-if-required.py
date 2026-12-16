@@ -13,7 +13,7 @@ DPKG_LOCKS = (Path("/var/lib/dpkg/lock-frontend"), Path("/var/lib/dpkg/lock"))
 REBOOT_REQUIRED = Path("/run/reboot-required")
 
 
-def main(peer_host=None, peer_port=None):
+def main(peer_host=None, *peer_ports):
     with ExitStack() as locks:
         try:
             # apt.systemd.daily uses flock, while APT and dpkg use POSIX locks.
@@ -40,7 +40,7 @@ def main(peer_host=None, peer_port=None):
                 print("No reboot required.")
                 return
 
-        if peer_host is not None:
+        for peer_port in peer_ports:
             try:
                 with socket.create_connection((peer_host, int(peer_port)), timeout=5):
                     pass

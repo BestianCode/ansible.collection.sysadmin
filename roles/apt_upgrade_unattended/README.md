@@ -46,8 +46,9 @@ excluded services.
   If APT or dpkg is busy, the next check runs at the next scheduled time.
   Set `unattended_upgrades_reboot_randomized_delay` to spread checks across a
   window. For redundant hosts, use separate windows and set
-  `unattended_upgrades_reboot_peer` to a mapping with the peer's `host` and TCP
-  `port`. The host skips its reboot window if the peer is unreachable.
+  `unattended_upgrades_reboot_peer` to a mapping with the peer's `host` and a
+  TCP `port` or a list of TCP `ports`. The host skips its reboot window if any
+  configured port is unreachable.
 - **Package sources.** Updates can come from any configured APT origin. Use
   `unattended_upgrades_origins_patterns` to narrow the list. For Debian security
   updates only, use `['origin=Debian,codename=${distro_codename}-security']`.

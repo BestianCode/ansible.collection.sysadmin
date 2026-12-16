@@ -24,10 +24,18 @@
       - unattended_upgrades_reboot_peer is mapping
       - unattended_upgrades_reboot_peer.host is string
       - unattended_upgrades_reboot_peer.host is match('^[a-zA-Z0-9_.:-]+\Z')
-      - unattended_upgrades_reboot_peer.port | int >= 1
-      - unattended_upgrades_reboot_peer.port | int <= 65535
-    fail_msg: "Provide a hostname or IP address and a TCP port for the reboot peer."
+      - (unattended_upgrades_reboot_peer.port is defined) != (unattended_upgrades_reboot_peer.ports is defined)
+      - reboot_peer_ports is sequence
+      - reboot_peer_ports is not string
+      - reboot_peer_ports is not mapping
+      - reboot_peer_ports | length > 0
+      - reboot_peer_ports | map('string') | reject('match', '^[0-9]{1,5}\Z') | list | length == 0
+      - reboot_peer_ports | map('int') | min >= 1
+      - reboot_peer_ports | map('int') | max <= 65535
+    fail_msg: "Provide a hostname or IP address and either port or a non-empty list of ports for the reboot peer."
     quiet: true
+  vars:
+    reboot_peer_ports: "{{ unattended_upgrades_reboot_peer.ports | default([unattended_upgrades_reboot_peer.port]) }}"
   when: unattended_upgrades_reboot_peer | length > 0
 
 - name: Validate excluded package and service patterns

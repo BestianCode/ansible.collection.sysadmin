@@ -29,5 +29,5 @@ unattended_upgrades_reboot_enabled: false
 unattended_upgrades_reboot_on_calendar: "*-*-* 04:00:00"
 unattended_upgrades_reboot_randomized_delay: "0s"
 
-# When set, the peer must accept a TCP connection before this host reboots.
+# The peer must accept a TCP connection on each configured port before reboot.
 unattended_upgrades_reboot_peer: {}
