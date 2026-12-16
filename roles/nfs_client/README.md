@@ -1,6 +1,7 @@
 # nfs_client
 
-Installs `nfs-common` on Debian/Ubuntu, mounts NFS shares with NFSv4.1, and persists them in `/etc/fstab`.
+Installs `nfs-common` on Debian and Ubuntu or `nfs-utils` on RHEL. Mounts
+NFS shares with NFSv4.1 and persists them in `/etc/fstab`.
 
 Requires the `ansible.posix` collection (`ansible-galaxy collection install ansible.posix`). The server must already export the share to the client. Run with `become: true`.
 

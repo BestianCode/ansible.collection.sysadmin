@@ -70,6 +70,22 @@
     - (item.state | default('present')) == 'present'
     - item.ssh_authorized_keys is defined
 
+- name: Restore SELinux contexts for user SSH files on Red Hat systems
+  ansible.builtin.command:
+    argv:
+      - restorecon
+      - -Rv
+      - "{{ item.home_root | default('/home/' + item.username) }}/.ssh"
+  loop: "{{ ssh_users_list }}"
+  loop_control:
+    label: "{{ item.username }}"
+  register: ssh_users_restorecon
+  changed_when: ssh_users_restorecon.stdout | length > 0
+  when:
+    - ansible_facts.os_family == 'RedHat'
+    - ansible_facts.selinux.status | default('disabled') == 'enabled'
+    - (item.state | default('present')) == 'present'
+
 - name: Manage sudoers configuration for user
   ansible.builtin.copy:
     dest: "{{ etcDirectory }}/sudoers.d/{{ item.username }}"
