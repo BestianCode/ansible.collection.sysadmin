@@ -19,6 +19,6 @@
     src: "{{ item.src }}"
     path: "{{ item.path }}"
     fstype: nfs
-    opts: vers=4.1
+    opts: "{{ item.opts | default('vers=4.1') }}"
     state: mounted
   loop: "{{ nfs_mounts }}"
