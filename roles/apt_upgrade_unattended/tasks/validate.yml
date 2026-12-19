@@ -38,6 +38,14 @@
     reboot_peer_ports: "{{ unattended_upgrades_reboot_peer.ports | default([unattended_upgrades_reboot_peer.port]) }}"
   when: unattended_upgrades_reboot_peer | length > 0
 
+- name: Validate the reboot check path
+  ansible.builtin.assert:
+    that:
+      - unattended_upgrades_reboot_check is string
+      - unattended_upgrades_reboot_check == '' or unattended_upgrades_reboot_check is match('^/[a-zA-Z0-9_./-]+\Z')
+    fail_msg: "Provide an absolute path to the reboot check executable."
+    quiet: true
+
 - name: Validate excluded package and service patterns
   ansible.builtin.assert:
     that:

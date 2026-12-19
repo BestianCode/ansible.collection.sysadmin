@@ -31,3 +31,6 @@ unattended_upgrades_reboot_randomized_delay: "0s"
 
 # The peer must accept a TCP connection on each configured port before reboot.
 unattended_upgrades_reboot_peer: {}
+
+# Optional absolute path to a root-managed executable that authorizes a reboot.
+unattended_upgrades_reboot_check: ""

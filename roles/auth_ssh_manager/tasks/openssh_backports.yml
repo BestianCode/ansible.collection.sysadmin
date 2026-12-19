@@ -14,7 +14,7 @@
     policy_rc_d: 101
   when: not ansible_check_mode
 
-- name: Select trusted OpenSSH packages from the installed distribution's Backports
+- name: Select trusted OpenSSH packages from Debian Backports
   ansible.builtin.command:
     argv:
       - /usr/bin/python3
@@ -26,17 +26,12 @@
         import apt
         import apt_pkg
 
-        distro, release = sys.argv[1:]
-        suite = release + "-backports"
+        suite = sys.argv[1] + "-backports"
         cache = apt.Cache()
         packages = []
 
         def backports(origin):
-            if not origin.trusted:
-                return False
-            if distro == "Debian":
-                return origin.origin == "Debian Backports" and origin.codename == suite
-            return origin.origin == "Ubuntu" and origin.archive == suite
+            return origin.trusted and origin.origin == "Debian Backports" and origin.codename == suite
 
         for name in ("openssh-server", "openssh-client", "openssh-sftp-server"):
             versions = (
@@ -56,7 +51,6 @@
             packages.append(f"{name}={version.version}")
 
         print(json.dumps(packages))
-      - "{{ ansible_facts.distribution }}"
       - "{{ ansible_facts.distribution_release }}"
   register: ssh_backports_versions
   changed_when: false

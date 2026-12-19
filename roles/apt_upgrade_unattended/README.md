@@ -48,7 +48,10 @@ excluded services.
   window. For redundant hosts, use separate windows and set
   `unattended_upgrades_reboot_peer` to a mapping with the peer's `host` and a
   TCP `port` or a list of TCP `ports`. The host skips its reboot window if any
-  configured port is unreachable.
+  configured port is unreachable. Set `unattended_upgrades_reboot_check` to an
+  absolute path to a root-managed executable for application checks. The role
+  runs it only when a reboot is needed and the package manager is idle. A failed
+  check or one that exceeds 100 seconds skips the reboot window.
 - **Package sources.** Updates can come from any configured APT origin. Use
   `unattended_upgrades_origins_patterns` to narrow the list. For Debian security
   updates only, use `['origin=Debian,codename=${distro_codename}-security']`.

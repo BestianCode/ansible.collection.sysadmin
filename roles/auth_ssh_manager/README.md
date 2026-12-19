@@ -15,14 +15,12 @@ See [defaults/main.yml](defaults/main.yml) for the account and service settings.
   (`freebsd-update` or pkgbase, as appropriate to the installation). Set
   `sshServiceName: sshd` and the FreeBSD account paths and groups in inventory.
 
-Set `sshUseBackports: true` to enable official Backports if needed and
-upgrade OpenSSH server, client, and SFTP together from that suite. This works
-when running the SSH role on its own. It keeps existing SSH configuration
-during package installation and fails if there is no official Backports build
-or switching would downgrade a package. Turning the option off does not
-downgrade an installed Backports package. Debian 13 publishes newer OpenSSH
-in `trixie-backports/main`. Ubuntu Backports availability depends on the
-release. [Debian OpenSSH Backports](https://packages.debian.org/trixie-backports/openssh-server)
+Set `sshUseBackports: true` to install OpenSSH server, client, and SFTP
+from `trixie-backports/main` on Debian 13. The SSH role enables the suite if
+needed, preserves the existing SSH configuration during installation, and
+fails if the packages are unavailable or would require a downgrade. Ubuntu
+and other Debian releases use the normal APT package policy.
+[Debian OpenSSH Backports](https://packages.debian.org/trixie-backports/openssh-server)
 
 The role disables password and keyboard-interactive logins, root login by
 default, legacy crypto and forwarding. For services that need a tunnel, add a

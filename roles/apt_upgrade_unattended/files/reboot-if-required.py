@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 import errno
 import fcntl
+import os
 import socket
 import subprocess
 import sys
@@ -46,6 +47,14 @@ def main(peer_host=None, *peer_ports):
                     pass
             except OSError as error:
                 print(f"Reboot peer {peer_host}:{peer_port} is unavailable; skipping this window: {error}")
+                return
+
+        health_check = os.environ.get("BESTIANCODE_REBOOT_CHECK")
+        if health_check:
+            try:
+                subprocess.run([health_check], check=True, timeout=100)
+            except (OSError, subprocess.SubprocessError) as error:
+                print(f"Reboot check failed; skipping this window: {error}")
                 return
 
         print("Reboot required; requesting reboot.", flush=True)

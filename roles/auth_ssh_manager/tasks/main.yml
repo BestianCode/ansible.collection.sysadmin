@@ -8,9 +8,7 @@
 
 - name: Set up distribution Backports and select OpenSSH
   ansible.builtin.include_tasks: openssh_backports.yml
-  when:
-    - ansible_facts.distribution in ['Debian', 'Ubuntu']
-    - sshUseBackports | bool
+  when: ssh_use_backports | bool
 
 - name: Install or update distribution OpenSSH on Debian and Ubuntu
   ansible.builtin.apt:
@@ -23,7 +21,7 @@
   register: ssh_package
   when:
     - ansible_facts['os_family'] == 'Debian'
-    - not (sshUseBackports | bool and ansible_facts.distribution in ['Debian', 'Ubuntu'])
+    - not (ssh_use_backports | bool)
 
 - name: Ensure the Debian and Ubuntu sshd privilege separation directory exists
   ansible.builtin.file:

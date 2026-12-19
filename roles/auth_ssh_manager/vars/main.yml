@@ -1,4 +1,10 @@
 ---
+# OpenSSH Backports are supported on Debian 13.
+ssh_use_backports: >-
+  {{ (sshUseBackports | bool)
+     and ansible_facts.distribution == 'Debian'
+     and (ansible_facts.distribution_release | default('')) == 'trixie' }}
+
 # Intersect the hybrid algorithms with the installed server's own defaults.
 ssh_post_quantum_kex: >-
   {{ (sshd_defaults.stdout_lines | map('lower') | select('match', '^kexalgorithms ')

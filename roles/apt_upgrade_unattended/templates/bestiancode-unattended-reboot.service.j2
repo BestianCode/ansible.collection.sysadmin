@@ -6,6 +6,9 @@ ConditionVirtualization=!container
 [Service]
 Type=oneshot
 TimeoutStartSec=2min
+{% if unattended_upgrades_reboot_check %}
+Environment=BESTIANCODE_REBOOT_CHECK={{ unattended_upgrades_reboot_check }}
+{% endif %}
 {% if unattended_upgrades_reboot_peer %}
 ExecStart=/usr/local/sbin/bestiancode-unattended-reboot {{ unattended_upgrades_reboot_peer.host }} {{ unattended_upgrades_reboot_peer.ports | default([unattended_upgrades_reboot_peer.port]) | map('int') | join(' ') }}
 {% else %}
