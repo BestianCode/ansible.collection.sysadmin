@@ -103,6 +103,11 @@ configuration on conflicts, and leaves reboots and `autoremove` for later.
 Use [`bestiancode.sysadmin.apt_upgrade_unattended`](roles/apt_upgrade_unattended/README.md)
 for scheduled updates with package and service exclusions and optional reboots.
 
+## Scheduled reboot
+
+Use [`bestiancode.sysadmin.scheduled_reboot`](roles/scheduled_reboot/README.md)
+for recurring cron reboots on FreeBSD, Debian and Ubuntu.
+
 ## URLs
 
 - **GitHub**: https://github.com/BestianCode/ansible.collection.sysadmin
