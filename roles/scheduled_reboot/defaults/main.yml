@@ -1,3 +1,5 @@
 ---
 scheduled_reboot_enabled: true
 scheduled_reboot_schedule: "0 4 * * *"
+scheduled_reboot_slack_webhook: ""
+scheduled_reboot_slack_delay_minutes: 5

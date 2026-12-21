@@ -1,0 +1,30 @@
+import json
+import socket
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from urllib.request import Request, urlopen
+
+
+def main():
+    delay = {{ scheduled_reboot_slack_delay_minutes }}
+    reboot_at = datetime.now(timezone.utc) + timedelta(minutes=delay)
+    subprocess.run(["/sbin/shutdown", "-r", f"+{delay}"], check=True)
+
+    hostname = socket.gethostname()
+    message = f"Scheduled reboot for {hostname} at {reboot_at:%Y-%m-%d %H:%M UTC}."
+    request = Request(
+        {{ scheduled_reboot_slack_webhook | to_json }},
+        data=json.dumps({"text": message}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=5):
+            pass
+    except (OSError, ValueError):
+        print("Unable to send the Slack reboot notification.", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
