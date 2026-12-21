@@ -17,16 +17,6 @@
         group: root
         mode: "0755"
 
-    - name: Validate the Slack reboot warning
-      ansible.builtin.assert:
-        that:
-          - unattended_upgrades_reboot_slack_webhook is match('^https://hooks[.]slack(-gov)?[.]com/services/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\Z')
-          - unattended_upgrades_reboot_slack_delay_minutes is integer
-          - unattended_upgrades_reboot_slack_delay_minutes > 0
-        quiet: true
-      no_log: true
-      when: unattended_upgrades_reboot_slack_webhook | length > 0
-
     - name: Store the Slack reboot webhook
       ansible.builtin.copy:
         content: "{{ unattended_upgrades_reboot_slack_webhook }}\n"

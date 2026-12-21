@@ -67,8 +67,10 @@ and scheduled reboots while keeping APT metadata refreshes enabled.
 ## Slack notification before reboot
 
 With automatic reboots enabled, set `unattended_upgrades_reboot_slack_webhook`
-to a [Slack Incoming Webhook URL](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/).
-Store the URL in Ansible Vault.
+to a [Slack Incoming Webhook URL](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+or a [Workflow Builder webhook URL](https://slack.com/help/articles/360041352714).
+For Workflow Builder, define a text variable named `text` and use it in the
+Send a message step. Store the URL in Ansible Vault.
 
 ```yaml
 unattended_upgrades_reboot_slack_webhook: "{{ vault_unattended_upgrades_reboot_slack_webhook }}"

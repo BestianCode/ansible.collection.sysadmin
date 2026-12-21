@@ -46,6 +46,27 @@
     fail_msg: "Provide an absolute path to the reboot check executable."
     quiet: true
 
+- name: Validate Slack reboot settings when configured
+  when:
+    - unattended_upgrades_enabled | bool
+    - unattended_upgrades_reboot_enabled | bool
+    - unattended_upgrades_reboot_slack_webhook | length > 0
+  block:
+    - name: Require a Slack Incoming Webhook or Workflow Builder trigger URL
+      ansible.builtin.assert:
+        that:
+          - unattended_upgrades_reboot_slack_webhook is match('^https://hooks[.]slack(-gov)?[.]com/(services|triggers)/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\Z')
+        quiet: true
+      no_log: true
+
+    - name: Validate the Slack reboot warning delay
+      ansible.builtin.assert:
+        that:
+          - unattended_upgrades_reboot_slack_delay_minutes is integer
+          - unattended_upgrades_reboot_slack_delay_minutes > 0
+        fail_msg: Set unattended_upgrades_reboot_slack_delay_minutes to a positive integer.
+        quiet: true
+
 - name: Validate excluded package and service patterns
   ansible.builtin.assert:
     that:
