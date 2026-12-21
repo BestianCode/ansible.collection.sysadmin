@@ -34,3 +34,7 @@ unattended_upgrades_reboot_peer: {}
 
 # Optional absolute path to a root-managed executable that authorizes a reboot.
 unattended_upgrades_reboot_check: ""
+
+# Optional Slack warning before a reboot required by package updates.
+unattended_upgrades_reboot_slack_webhook: ""
+unattended_upgrades_reboot_slack_delay_minutes: 5

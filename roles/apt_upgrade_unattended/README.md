@@ -64,6 +64,23 @@ excluded services.
 Set `unattended_upgrades_enabled: false` to turn off unattended installations
 and scheduled reboots while keeping APT metadata refreshes enabled.
 
+## Slack notification before reboot
+
+With automatic reboots enabled, set `unattended_upgrades_reboot_slack_webhook`
+to a [Slack Incoming Webhook URL](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/).
+Store the URL in Ansible Vault.
+
+```yaml
+unattended_upgrades_reboot_slack_webhook: "{{ vault_unattended_upgrades_reboot_slack_webhook }}"
+unattended_upgrades_reboot_slack_delay_minutes: 5
+```
+
+When a reboot is needed and all checks pass, the service sends the hostname and
+planned UTC time to Slack. After the five-minute warning period by default, it
+checks APT, the reboot requirement and configured health checks again. A failed
+check skips the reboot. A Slack delivery failure does not block the reboot.
+With an empty webhook, the service reboots as soon as the checks pass.
+
 ## Verify on the host
 
 ```bash

@@ -17,6 +17,27 @@
         group: root
         mode: "0755"
 
+    - name: Validate the Slack reboot warning
+      ansible.builtin.assert:
+        that:
+          - unattended_upgrades_reboot_slack_webhook is match('^https://hooks[.]slack(-gov)?[.]com/services/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\Z')
+          - unattended_upgrades_reboot_slack_delay_minutes is integer
+          - unattended_upgrades_reboot_slack_delay_minutes > 0
+        quiet: true
+      no_log: true
+      when: unattended_upgrades_reboot_slack_webhook | length > 0
+
+    - name: Store the Slack reboot webhook
+      ansible.builtin.copy:
+        content: "{{ unattended_upgrades_reboot_slack_webhook }}\n"
+        dest: /etc/bestiancode-unattended-reboot.slack
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      diff: false
+      when: unattended_upgrades_reboot_slack_webhook | length > 0
+
     - name: Install the reboot units
       ansible.builtin.template:
         src: "{{ item }}.j2"
@@ -45,3 +66,11 @@
   when:
     - _unattended_upgrades_reboot_timer_file.stat.exists
     - not (unattended_upgrades_enabled | bool and unattended_upgrades_reboot_enabled | bool)
+
+- name: Remove the Slack reboot webhook when unused
+  ansible.builtin.file:
+    path: /etc/bestiancode-unattended-reboot.slack
+    state: absent
+  when: >-
+    not (unattended_upgrades_enabled | bool and unattended_upgrades_reboot_enabled | bool)
+    or unattended_upgrades_reboot_slack_webhook | length == 0

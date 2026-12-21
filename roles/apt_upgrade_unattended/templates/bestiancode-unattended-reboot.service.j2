@@ -5,7 +5,12 @@ ConditionVirtualization=!container
 
 [Service]
 Type=oneshot
+{% if unattended_upgrades_reboot_slack_webhook | length > 0 %}
+TimeoutStartSec={{ (unattended_upgrades_reboot_slack_delay_minutes + 5) * 60 }}s
+Environment=BESTIANCODE_REBOOT_SLACK_DELAY_MINUTES={{ unattended_upgrades_reboot_slack_delay_minutes }}
+{% else %}
 TimeoutStartSec=2min
+{% endif %}
 {% if unattended_upgrades_reboot_check %}
 Environment=BESTIANCODE_REBOOT_CHECK={{ unattended_upgrades_reboot_check }}
 {% endif %}
